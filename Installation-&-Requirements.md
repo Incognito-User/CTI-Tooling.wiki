@@ -23,7 +23,7 @@ All tools are written in PowerShell and support Windows, macOS, and Linux via Po
 
 ### 1. Clone the Repository
 ```powershell
-git clone https://github.com/<your-username>/CTI-Tooling.git
+git clone https://github.com/Incognito-User/CTI-Tooling.git
 ```
 ### 2. Navigate to the Script
 ```powershell
