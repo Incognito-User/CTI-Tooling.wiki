@@ -53,13 +53,12 @@ Some systems require a relaxed execution policy for running local scripts:
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ```
 > **⚠️ Security Note ⚠️**  
-> PowerShell’s execution policy is *not* a security boundary, it is a safety feature designed to prevent accidental script execution.  
-> Microsoft states that execution policy “isn't a security boundary” and can be bypassed easily. Using `-Scope Process` only affects the current session
-> and is stored only in memory. Avoid setting `Unrestricted` or modifying machine‑level execution policies unless absolutely necessary, as these changes
-> apply system‑wide.
+>PowerShell’s execution policy is not a security boundary, it is a safety feature designed to prevent accidental script execution.
+>Microsoft states that execution policy “isn’t a security boundary” and can be bypassed easily.
+>Using `-Scope` Process only affects the current session and is stored only in memory.
+>Avoid setting Unrestricted or modifying machine‑level execution policies unless absolutely necessary.
 >
-> *(**Source:** Microsoft Learn *about_Execution_Policies* 
-> https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_execution_policies)*  
+>Source: https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_execution_policies
 
 
 
