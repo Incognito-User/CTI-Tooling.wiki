@@ -163,7 +163,7 @@ A simple end‑to‑end automation pipeline:
 pwsh ./CTI-CVE-EnrichmentEngine.ps1 -InputFile ./input/cves.txt -OutputFolder ./output/logs
 pwsh ./Generate-HuntGuidance.ps1 -EnrichmentJson ./output/logs -Persona SOC -OutputFile ./output/hunt/soc.json
 ```
-**_ ⚠️ Monitor-Exploitation will be added here once released ⚠️ _**
+**_⚠️ Monitor-Exploitation will be added here once released ⚠️_**
 
 ## Notes
 * Monitor-Exploitation is still under development.
