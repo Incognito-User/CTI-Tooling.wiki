@@ -1,192 +1,228 @@
-# Generate‑HuntGuidance.ps1
+# Generate‑HuntGuidance.ps1  
+Version: 5.2  
+Maintainer: Sr. Vulnerability Threat Intelligence Analyst
 
 ## Overview
-Generate‑HuntGuidance.ps1 produces ATT&CK‑aligned hunt guidance, detection recommendations, and investigative notes for SOC teams and CTI analysts. It transforms vulnerability context into actionable detection logic that can be used for threat hunting, detection engineering, and incident response.
+Generate‑HuntGuidance.ps1 is the second stage of the CTI‑Tooling pipeline.  
+It consumes enriched CVE JSON produced by **CTI‑CVE‑EnrichmentEngine.ps1** and merges it with **hunt_content.json** (maintained by Detection Engineering) to produce persona‑specific hunt guidance.
 
-This script is designed to operate either:
-- **Standalone**, using only a CVE ID, or  
-- **Enhanced**, using JSON output from the CTI‑CVE‑EnrichmentEngine for deeper context.
+This script performs **no enrichment**.  
+It is a **renderer**, transforming structured CTI context into actionable guidance for SOC, Threat Hunting, and CTI teams.
 
 ---
 
-## Capabilities
-- CWE → MITRE ATT&CK technique mapping  
-- Technique confidence scoring  
-- Detection pivots and log source recommendations  
-- KEV + EPSS risk evaluation  
-- Persona‑specific guidance (SOC Analyst, Threat Hunter, CTI Analyst)  
-- Optional JSON output for automation pipelines  
-- Integration with enrichment engine output  
+# Purpose
+Generate‑HuntGuidance.ps1 provides:
+
+- SOC triage guidance  
+- Threat hunter hypotheses and investigative pivots  
+- CTI analyst summaries and risk framing  
+- ATT&CK‑aligned detection pivots  
+- Log source recommendations  
+- Behavioral indicators  
+- Query ideas for SIEM platforms  
+- Combined KEV + EPSS hunt priority  
+- Persona‑specific output formats (Text / JSON)
+
+This ensures consistent, defensible, and role‑appropriate guidance across the entire detection lifecycle.
+
+---
+
+# Inputs
+
+## 1. Enrichment JSON (Required)
+Produced by **CTI‑CVE‑EnrichmentEngine.ps1**  
+Must conform to **Schema v3.0**.
+
+Contains:
+- CVSSv4  
+- EPSS  
+- KEV  
+- Exploit intel  
+- ATT&CK techniques  
+- Tech stack relevance  
+- Asset context  
+- Priority scoring  
+- Telemetry hints  
+- HuntProfile (optional)
+
+## 2. hunt_content.json (Required)
+Maintained by Detection Engineering.
+
+Contains:
+- LogSources  
+- Indicators  
+- QueryIdeas  
+mapped to ATT&CK technique IDs.
+
+This file allows DE to update hunt content without modifying CTI scripts.
+
+---
+
+# Personas
+
+Generate‑HuntGuidance.ps1 supports three personas:
+
+## SOC Persona
+Focused on:
+- Triage  
+- Detection pivots  
+- Log source pivots  
+- Telemetry hints  
+- High‑signal indicators  
+
+Designed for rapid operational response.
+
+---
+
+## Hunter Persona
+Focused on:
+- Hypothesis‑driven hunting  
+- Behavioral indicators  
+- Investigative questions  
+- Technique chaining  
+- Exploit behavior analysis  
+
+Designed for proactive threat hunting.
+
+---
+
+## CTI Persona
+Focused on:
+- Threat context  
+- Exploit availability  
+- Risk framing  
+- Business impact  
+- ATT&CK technique justification  
+- CVSSv4 + EPSS + KEV interpretation  
+
+Designed for intelligence reporting and leadership communication.
+
+---
+
+# Hunt Priority Model
+
+Generate‑HuntGuidance.ps1 computes **Hunt Priority** using:
+
+- KEV status  
+- EPSS percentile  
+- Exploit intel  
+- Exposure  
+- Business criticality  
+
+Thresholds:
+- ≥ 0.90 EPSS percentile → High  
+- ≥ 0.50 EPSS percentile → Medium  
+- Otherwise → Low  
+- KEV → Always High  
+
+This complements the **Engine Priority (P1–P5)** produced by CTI‑CVE‑EnrichmentEngine.
+
+---
+
+# Output Formats
+
+## Text Output
+Human‑readable persona‑specific guidance.
+
+## JSON Output
+Structured output for:
+- SIEM ingestion  
+- Automation  
+- Ticketing systems  
+- Reporting pipelines  
 
 ---
 
 # Usage Examples
 
-## Basic Usage (Single CVE)
-```powershell
-.\Generate-HuntGuidance.ps1 -Cve CVE-2024-12345
+## SOC Persona (Text)
 ```
-_Produces:_
-* ATT&CK techniques
-* Detection pivots
-* Investigative questions
-* Threat context summary
-
-**With Output File (JSON)**
-```powershell
-.\Generate-HuntGuidance.ps1 -Cve CVE-2024-12345 -OutputFile .\hunt_guidance.json
+.\Generate-HuntGuidance.ps1 -Cve CVE-2021-44221 -EnrichmentJson .\output\logs\CVE-2021-44221.json -HuntContentJson .\content\hunt_content.json -Persona SOC -Format Text
 ```
-_Useful For:_
-* SIEM ingestion
-* dashboards
-* automation pipelines
-
-## With Enrichment Engine Output (Recommended)
-If you previously ran CTI-CVE-EnrichmentEngine with ```-WritePerCveJson```, you can feed that JSON directly into HuntGuidance.
-```powershell
-.\Generate-HuntGuidance.ps1 `
-    -Cve CVE-2024-12345 `
-    -EnrichmentJson .\output\CVE-2024-12345.json `
-    -OutputFile .\hunt_guidance.json
+## Hunter Persona (JSON)
 ```
-_Provides:_
-* richer ATT&CK mapping
-* more accurate pivots
-* improved persona guidance
-* enhanced risk scoring
-
-## Input Options
-**Parameters**
-| Parameter         | Description                                      |
-|-------------------|--------------------------------------------------|
-| `-Cve`            | CVE ID to generate hunt guidance for             |
-| `-EnrichmentJson` | JSON file produced by CTI‑CVE‑EnrichmentEngine   |
-| `-OutputFile`     | Write hunt guidance to JSON                      |
-| `-Verbose`        | Print detailed processing logs                   |
-| `-Persona`        | Target role for guidance (e.g., `SOC`, `Hunter`, `CTI`) |
-
-**Valid ```-Persona``` Options**
-| Persona Value | Description |
-|---------------|-------------|
-| SOC           | SOC Analyst persona — triage‑focused, detection‑focused, log‑pivot guidance |
-| Hunter        | Threat Hunter persona — hypothesis‑driven hunts, deeper investigative pivots |
-| CTI           | CTI Analyst persona — threat context, exploit intel, actor usage, risk framing |
-
-## Output Format
-**ATT&CK Techniques**
-_Mapped From:_
-* CWE
-* exploit behavior
-* vulnerability class
-* enrichment context (if provided)
-
-Example:
-```
-T1190 – Exploit Public-Facing Application
-T1059 – Command Execution
-T1046 – Network Service Scanning
+.\Generate-HuntGuidance.ps1 -Cve CVE-2021-44221 -EnrichmentJson .\output\logs\CVE-2021-44221.json -HuntContentJson .\content\hunt_content.json
+-Persona Hunter -Format Json
 ```
 
-## Detection Recommendations
-_Includes:_
-* log source pivots
-* telemetry hints
-* SIEM query ideas
-* relevant fields to filter on
-
-Example:
+## CTI Persona (Text)
 ```
-Log Source: Web Server Logs
-Pivot: anomalous POST requests to vulnerable endpoint
-Fields: user-agent, request-path, source-ip
+.\Generate-HuntGuidance.ps1 -Cve CVE-2021-44221 -EnrichmentJson .\output\logs\CVE-2021-44221.json -HuntContentJson .\content\hunt_content.json
+-Persona CTI -Format Text
 ```
 
-## Investigative Questions
-Designed for SOC analysts and threat hunters.
+---
 
-Example:
-```
-- Are there signs of exploitation attempts targeting the vulnerable component?
-- Are there anomalous authentication events following exploitation?
-- Did any systems execute unexpected binaries or scripts?
-```
+# Hunt Content Integration
 
-## Threat Context Summary
-Includes:
-* KEV status
-* EPSS percentile
-* exploit availability
-* risk classification
+Generate‑HuntGuidance merges:
+- ATT&CK techniques from enrichment JSON  
+with  
+- Technique‑level pivots from hunt_content.json
 
-## Persona-Specific Output
-**SOC Analyst**
-* immediate tirage steps
-* detection logic
-* log source pivots
+This allows:
+- CTI to maintain enrichment logic  
+- DE to maintain detection logic  
+- Both teams to collaborate without code changes
 
-**Threat Hunter**
-* hypothesis-driven hunt guidance
-* deeper investigative questions
-* behavioral indicators
+---
 
-**CTI Analyst**
-* threat context
-* exploit availability
-* actor usage (_if known_)
+# Required Schema Version
 
-## Example Output (Abbreviated)
-```
-{
-  "Cve": "CVE-2024-12345",
-  "AttckTechniques": ["T1190", "T1059"],
-  "DetectionPivots": [
-    "Monitor anomalous POST requests",
-    "Inspect command execution logs"
-  ],
-  "InvestigativeQuestions": [
-    "Did the vulnerable endpoint receive unexpected traffic?",
-    "Were new processes spawned after exploitation?"
-  ],
-  "RiskSummary": {
-    "KEV": "Yes",
-    "EPSS": "0.92",
-    "ExploitAvailable": "Metasploit"
-  }
-}
-```
+Generate‑HuntGuidance.ps1 requires:
 
-## Workflow Integration
-**Enrichment -> Hunt Guidance Flow**
-```
-CTI-CVE-EnrichmentEngine
-        ↓ (JSON)
-Generate-HuntGuidance
-```
+**CTI‑CVE‑EnrichmentEngine Schema v3.0**
 
-_Benefits:_
-* deeper ATT&CK mapping
-* more accurate pivots
-* better persona guidance
-* improved risk scoring
+Required fields include:
+- AttackTechniques  
+- ExploitIntel  
+- TechStackEvaluated  
+- Priority  
+- TelemetryHints  
+- EPSS  
+- KEV  
 
-## Recommended Folder Structure
+See **Schema Contract** page for full details.
+
+---
+
+# Recommended Folder Structure
 ```
 CTI-Tooling/
 │
 ├── src/
+│   ├── CTI-CVE-EnrichmentEngine.ps1
 │   ├── Generate-HuntGuidance.ps1
-│   └── CTI-CVE-EnrichmentEngine.ps1
+│   └── content/
+│       └── hunt_content.json
 │
 ├── input/
-│   └── cves.txt
+│   ├── cves.txt
+│   ├── asset_context.csv
+│   └── TechStack.json
 │
-└── output/
-    ├── bulk_output.xlsx
-    ├── logs/
-    │   └── CVE-*.json
-    └── hunt/
-        └── CVE-*.json
+├── output/
+│   ├── bulk_output.xlsx
+│   └── logs/
+│       └── CVE-*.json
+│
+└── docs/
+├── Schema-Contract.md
+├── Hunt-Content-Specification.md
+└── Workflow-&-Architecture.md
 ```
 
-## Notes
-Generate-HuntGuidance is most effective when paired with the enrichment engine, but it can operate independently for quick ATT&CK mapping or lightweight triage.
+---
+
+# Notes
+
+- This script does **not** perform enrichment.  
+- All enrichment must come from CTI‑CVE‑EnrichmentEngine.  
+- hunt_content.json is owned by Detection Engineering.  
+- Persona output ensures consistent communication across SOC, Hunting, and CTI.  
+- Hunt Priority complements Engine Priority for operational decision‑making.
+
+For schema details, see **Schema Contract**.  
+For hunt content structure, see **Hunt Content Specification**.  
+For full pipeline overview, see **Workflow & Architecture**.
