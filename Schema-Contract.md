@@ -1,6 +1,6 @@
 # CTI‑CVE‑EnrichmentEngine → Generate‑HuntGuidance Schema Contract  
 Version: 3.0  
-Maintainer: Incognito-User
+Maintainer: CTI Analyst
 
 ## Purpose
 This document defines the JSON schema produced by **CTI‑CVE‑EnrichmentEngine.ps1** and consumed by **Generate‑HuntGuidance.ps1**.
