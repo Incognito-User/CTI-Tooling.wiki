@@ -1,129 +1,151 @@
-# CTI‑CVE‑EnrichmentEngine.ps1
+# CTI‑CVE‑EnrichmentEngine.ps1  
+Version: 4.0  
+Maintainer: Incognito-User
 
 ## Overview
-The CTI‑CVE‑EnrichmentEngine is a full‑featured CVE enrichment pipeline designed for CTI analysts, SOC teams, and automated workflows. It aggregates multiple intelligence sources and produces structured, defensible output for triage, prioritization, and detection engineering.
+`CTI‑CVE‑EnrichmentEngine.ps1` is the primary CVE enrichment pipeline in the CTI‑Tooling framework. It aggregates multiple intelligence sources, evaluates organizational relevance, and produces structured, defensible CTI output for triage, prioritization, reporting, and downstream hunt‑guidance generation.
 
-## Capabilities
-- CVSSv4 scoring
-- EPSS ingestion
-- CISA KEV integration
-- Exploit‑intel (Metasploit + Exploit‑DB)
-- Tech‑stack relevance scoring
-- Asset context evaluation
-- MITRE ATT&CK mapping
-- Priority scoring (Zero Tolerance, P1–P5)
-- Excel workbook output
-- Per‑CVE JSON logs (optional)
+This script is the **single source of truth** for all CVE enrichment. `Generate‑HuntGuidance.ps1` consumes this output and transforms it into persona‑specific hunt guidance.
 
 ---
 
-## Usage Examples
+# Capabilities
 
-### Single CVE
-```powershell
-.\CTI-CVE-EnrichmentEngine.ps1 -SingleCve CVE-2024-12345 -OutputXlsxFile .\output.xlsx
-```
+### Threat & Vulnerability Intelligence
+- CVSSv4 scoring and vector extraction  
+- EPSS ingestion (score + percentile)  
+- CISA KEV integration (including ransomware‑use flag)  
+- Exploit intelligence (Metasploit, Exploit‑DB, PoCs)  
+- CWE extraction and normalization  
+- MITRE ATT&CK technique mapping  
 
-### Step 1 - Bulk CVE Enrichment (Txt File)
-Create a file named ```cves.txt``` with ***one CVE per line.***
+### Environment Context Evaluation
+- Asset context ingestion (Exposure, PrereqComplexity, BusinessCriticality)  
+- Technology stack relevance scoring  
+- `TechStackEvaluated` flag to distinguish “not relevant” vs “not evaluated”  
 
-### Step 2 - Run Bulk Mode
-```powershell
-.\CTI-CVE-EnrichmentEngine.ps1 -InputCveFile .\cves.txt -OutputXlsxFile .\bulk_output.xlsx
-```
-This produces:
-* A full Excel workbook
-* A CTI summary sheet
-* An error sheet
-* Optional per-CVE JSON logs
+### CTI Prioritization
+- Zero Tolerance escalation  
+- Priority scoring (P1–P5)  
+- Combined risk framing (KEV, EPSS, exploit intel, exposure, criticality)
 
-## Bulk CVE Enrichment + Asset Context
-If you want business-criticality, exposure, or prereq complexity included:
+### Output & Reporting
+- Per‑CVE JSON logs (Schema v3.0)  
+- Excel workbook output (bulk mode)  
+- Verbose logging for analyst transparency  
+- Optional overwrite mode for repeated runs  
 
-_Example:_ ```asset_context.csv```
+---
 
+# Output Schema (v3.0)
+
+`CTI‑CVE‑EnrichmentEngine` produces JSON consumed by `Generate‑HuntGuidance.ps1`. This schema is defined in the **Schema Contract** page.
+
+### New fields in Schema v3.0:
+- `TechStackEvaluated` — distinguishes “not relevant” from “not evaluated”  
+- Expanded `ExploitIntel` array  
+- Normalized `AttackTechniques` array  
+- Improved KEV/EPSS structure  
+
+### JSON Output Directory
+Default: ```./output/logs/```
+
+Configurable: ```-JsonOutputDir <path>```
+
+---
+
+# Usage Examples
+
+## Single CVE Enrichment
+```.\CTI-CVE-EnrichmentEngine.ps1 -SingleCve CVE-2024-12345 -OutputXlsxFile .\output\single_output.xlsx```
+
+## Bulk CVE Enrichment
+Create `cves.txt` with one CVE per line.
+
+```.\CTI-CVE-EnrichmentEngine.ps1 -InputCveFile .\input\cves.txt -OutputXlsxFile .\output\bulk_output.xlsx```
+
+## Bulk + Asset Context
+_Example `asset_context.csv`:_
 ```
 CveId,Exposure,PrereqComplexity,BusinessCriticality
 CVE-2024-3094,External,Low,High
 CVE-2023-34362,Internal,Medium,High
-CVE-2021-44228,External,Low,Critical
-CVE-2020-1472,Internal,Low,Medium
 ```
+_Run:_
 
-**Run with asset context:**
-```powershell
-.\CTI-CVE-EnrichmentEngine.ps1 `
-    -InputCveFile .\cves.txt `
-    -AssetContextCsv .\asset_context.csv `
-    -OutputXlsxFile .\bulk_output.xlsx
-```
-## Bulk CVE Enrichment + Tech Stack Relevance
-If you want to score CVEs based on your environment's technology stack:
+```.\CTI-CVE-EnrichmentEngine.ps1 -InputCveFile .\input\cves.txt -AssetContextCsv .\input\asset_context.csv -OutputXlsxFile .\output\bulk_output.xlsx```
 
-_Example:_ ```TechStack.json```
-
-```
+## Bulk + Tech Stack Relevance
+_Example `TechStack.json`:_
+```json
 {
   "OperatingSystems": ["Windows Server 2019", "Ubuntu 22.04"],
-  "Applications": ["Apache Log4j", "MOVEit Transfer"],
-  "Cloud": ["Azure", "AWS"],
-  "Databases": ["SQL Server", "PostgreSQL"]
+  "Applications": ["Apache HTTP Server", "MOVEit Transfer"],
+  "Cloud": ["Azure"],
+  "Databases": ["PostgreSQL"]
 }
 ```
-## Bulk CVE Enrichment + Full Example With All Options
-```
-.\CTI-CVE-EnrichmentEngine.ps1 `
-    -InputCveFile .\cves.txt `
-    -AssetContextCsv .\asset_context.csv `
-    -TechStackFile .\TechStack.json `
-    -OutputXlsxFile .\bulk_output.xlsx `
-    -OverwriteOutput `
-    -WritePerCveJson
-```
+_Run:_ 
 
-## Optional Flags: ##
-* ```-OverwriteOutput``` -> Replaces existing XLSX.
-* ```-WritePerCveJson``` -> Writes individual JSON files per CVE.
-* ```-Verbose``` -> Prints detailed processing logs.
+```.\CTI-CVE-EnrichmentEngine.ps1 -InputCveFile .\input\cves.txt -TechStackFile .\input\TechStack.json -OutputXlsxFile .\output\bulk_output.xlsx -WritePerCveJson```
 
-## Recommended Folder Structure for Bulk Mode
+---
+
+### Output Files
+**Excel Workbook**
+Includes:
+* CTI summary sheet
+* Error sheet
+* Priority scoring
+* Exploit intel indicators
+* ATT&CK mapping
+* EPSS/KEV fields
+
+**Per-CVE JSON Logs**
+Written to: ```./output/logs/CVE-*.json```
+
+These JSON files are consumed by `Generate‑HuntGuidance.ps1`.
+
+---
+
+### Recommended Folder Structure
 ```
 CTI-Tooling/
 │
 ├── src/
-│   └── CTI-CVE-EnrichmentEngine.ps1
+│   ├── CTI-CVE-EnrichmentEngine.ps1
+│   ├── Generate-HuntGuidance.ps1
+│   └── content/
+│       └── hunt_content.json
 │
 ├── input/
 │   ├── cves.txt
 │   ├── asset_context.csv
 │   └── TechStack.json
 │
-└── output/
-    ├── bulk_output.xlsx
-    └── logs/
-        └── CVE-*.json
+├── output/
+│   ├── bulk_output.xlsx
+│   └── logs/
+│       └── CVE-*.json
+│
+└── docs/
+    ├── Schema-Contract.md
+    ├── Hunt-Content-Specification.md
+    └── Workflow-&-Architecture.md
 ```
 
-## Input File Formats
-**cves.txt** 
-* One per line.
+---
 
-**asset_context.csv**
-```
-CveId,Exposure,PrereqComplexity,BusinessCriticality
-```
-**TechStack.json**
-* Supports flat lists or categorized objects.
+**Notes:** 
+* `CTI-CVE-EnrichmentEngine` is responsible for **all enrichment logic**.
+* `Generate-HuntGuidance.ps1` is a **renderer only** and does not perform enrichment.
+* Detection engineering maintains `hunt_content.json`.
+* Schema v3.0 is required for `Generate-HuntGuidance v5.2`.
 
-## Output Files
-* Excel workbook
-* Error sheet
-* CTI summary sheet
-* Per-CVE JSON logs (_optional_)
+For details on the JSON schema, see the **Schema Contract** page.
+For hunt content structure, see **Hunt Content Specification**.
+For full pipeline overview, see **Workflow & Architecture**.
 
-## Troubleshooting
-* NVD rate limits -> use API key
-* EPSS failures -> retry or check API
-* CVS formatting errors -> verify headers
-* Missing exploit intel -> source unreachable
+
+
 
