@@ -1,13 +1,15 @@
-# Workflow & Architecture
+# Workflow & Architecture  
+Version: 3.0  
+Maintainer: Sr. Vulnerability Threat Intelligence Analyst
 
 ## Overview
-CTI‑Tooling is designed as a modular, three‑stage pipeline that transforms raw CVE data into enriched intelligence, persona‑specific hunt guidance, and (eventually) exploitation monitoring.  
-Each stage is independent, reusable, and can be automated in bulk workflows.
+The CTI‑Tooling pipeline is designed as a modular, three‑stage architecture that transforms raw CVE identifiers into enriched intelligence, persona‑specific hunt guidance, and (eventually) exploitation monitoring.
+
+Each stage is independent, reusable, and built for automation at scale.
 
 ---
 
-## High‑Level Workflow
-
+# Pipeline Summary
 ```
 Raw CVEs
 ↓
@@ -22,71 +24,72 @@ Each stage consumes the output of the previous one, forming a complete CTI → D
 
 ---
 
-## Stage 1 — CTI‑CVE‑EnrichmentEngine
+# Stage 1 — CTI‑CVE‑EnrichmentEngine
 
-### Purpose
+## Purpose
 Enrich raw CVEs with:
 - NVD metadata  
+- CVSSv4 scoring  
 - CWE classification  
 - EPSS scores  
 - KEV status  
-- Vendor advisories  
-- Known exploitation indicators  
+- Exploit intelligence (Exploit‑DB, Metasploit, PoCs)  
 - Asset context (optional)  
-- Tech stack relevance (optional)
+- Tech stack relevance (optional)  
+- Priority scoring (ZeroTolerance, P1–P5)
 
-### Inputs
+## Inputs
 - `cves.txt`  
 - `TechStack.json` (optional)  
 - `asset_context.csv` (optional)  
-- NVD API key (optional but recommended)
+- NVD API key (optional)
 
-### Outputs
-- JSON files per CVE  
+## Outputs
+- Per‑CVE JSON logs (Schema v3.0)  
 - Bulk Excel workbook  
-- Logs
+- Verbose logs
 
-### Architecture Notes
+## Architecture Notes
+- JSON‑first design  
 - Modular enrichment functions  
-- API‑aware rate‑limit handling  
 - Cross‑platform PowerShell 7+  
-- JSON‑first design for automation
+- TechStackEvaluated flag added in Schema v3.0  
+- ExploitIntel array expanded in Schema v3.0
 
 ---
 
-## Stage 2 — Generate‑HuntGuidance
+# Stage 2 — Generate‑HuntGuidance
 
-### Purpose
-Convert enriched CVE data into actionable guidance for:
+## Purpose
+Convert enriched CVE JSON into actionable guidance for:
 - SOC Analysts  
 - Threat Hunters  
 - CTI Analysts  
 
-### Inputs
+## Inputs
 - Enrichment JSON from Stage 1  
-- Persona selection (`SOC`, `Hunter`, `CTI`)
+- `hunt_content.json` (Detection Engineering)
 
-### Outputs
+## Outputs
 - Persona‑specific JSON guidance  
-- Optional Excel workbook  
-- Optional bulk output
+- Text output  
+- Optional SIEM stubs (Sentinel, Splunk, Elastic)
 
-### Architecture Notes
+## Architecture Notes
 - Persona‑driven rendering engine  
-- Modular guidance blocks  
-- ATT&CK technique mapping  
-- Log source recommendations  
-- Detection logic scaffolding  
-- Investigation pivot suggestions
+- ATT&CK technique merge with hunt_content.json  
+- Hunt Priority model (KEV + EPSS + exploit intel)  
+- Strict Schema v3.0 dependency  
+- No enrichment logic — renderer only
 
 ---
 
-## Stage 3 — Monitor‑Exploitation (In Development)
+# Stage 3 — Monitor‑Exploitation (In Development)
 
-### Purpose
+## Purpose
 Track real‑time exploitation activity for enriched CVEs.
 
-### Planned Capabilities
+## Planned Capabilities
 - Exploit‑DB ingestion  
 - Metasploit module detection  
 - KEV exploitation correlation  
@@ -94,7 +97,7 @@ Track real‑time exploitation activity for enriched CVEs.
 - Threat actor campaign mapping  
 - Exploitation timeline generation  
 
-### Architecture Notes (Planned)
+## Architecture Notes (Planned)
 - Event‑driven ingestion  
 - Threat actor correlation engine  
 - Exploit intelligence normalization  
@@ -102,41 +105,43 @@ Track real‑time exploitation activity for enriched CVEs.
 
 ---
 
-## Data Flow Architecture
+# Data Flow Architecture
 ```
-+---------------------------+
-| Raw CVEs (cves.txt)       |
-+-------------+-------------+
++------------------------------+
+| Raw CVEs (cves.txt)          |
++-------------+----------------+
 |
 v
-+---------------------------+
-| CTI-CVE-EnrichmentEngine  |
-| - NVD API                 |
-| - EPSS                    |
-| - KEV                     |
-| - Vendor Advisories       |
-| - TechStack.json          |
-| - asset_context.csv       |
-+-------------+-------------+
++------------------------------+
+| CTI-CVE-EnrichmentEngine     |
+| - NVD API                    |
+| - EPSS                       |
+| - KEV                        |
+| - Exploit Intel              |
+| - TechStack.json             |
+| - asset_context.csv          |
++-------------+----------------+
 |
 v
-+---------------------------+
-| Generate-HuntGuidance     |
-| - Persona: SOC/Hunter/CTI |
-| - ATT&CK Mapping          |
-| - Log Source Guidance     |
-| - Detection Scaffolding   |
-+-------------+-------------+
++------------------------------+
+| Generate-HuntGuidance        |
+| - Persona: SOC/Hunter/CTI    |
+| - ATT&CK Mapping             |
+| - Log Source Guidance        |
+| - Detection Pivots           |
+| - Hunt Priority (KEV+EPSS)   |
++-------------+----------------+
 |
 v
-+---------------------------+
-| Monitor-Exploitation      |
-| (In Development)          |
-+---------------------------+
++------------------------------+
+| Monitor-Exploitation         |
+| (In Development)             |
++------------------------------+
 ```
+
 ---
 
-## Design Principles
+# Design Principles
 
 ### 1. **Modular**
 Each script is standalone and reusable.
@@ -153,21 +158,49 @@ Guidance adapts to SOC, Hunter, or CTI roles.
 ### 5. **Bulk‑Ready**
 All scripts support large CVE sets without manual intervention.
 
+### 6. **Separation of Responsibilities**
+- CTI owns enrichment  
+- DE owns hunt content  
+- Generate‑HuntGuidance merges both  
+- Monitor‑Exploitation tracks real‑world exploitation
+
 ---
 
-## Automation Example
-
-A simple end‑to‑end automation pipeline:
-
-```powershell
-pwsh ./CTI-CVE-EnrichmentEngine.ps1 -InputFile ./input/cves.txt -OutputFolder ./output/logs
-pwsh ./Generate-HuntGuidance.ps1 -EnrichmentJson ./output/logs -Persona SOC -OutputFile ./output/hunt/soc.json
+# Recommended Folder Structure
 ```
-**_⚠️ Monitor-Exploitation will be added here once released ⚠️_**
+CTI-Tooling/
+│
+├── src/
+│   ├── CTI-CVE-EnrichmentEngine.ps1
+│   ├── Generate-HuntGuidance.ps1
+│   └── content/
+│       └── hunt_content.json
+│
+├── input/
+│   ├── cves.txt
+│   ├── asset_context.csv
+│   └── TechStack.json
+│
+├── output/
+│   ├── bulk_output.xlsx
+│   └── logs/
+│       └── CVE-*.json
+│
+└── docs/
+├── Schema-Contract.md
+├── Hunt-Content-Specification.md
+└── Workflow-&-Architecture.md
+```
 
-## Notes
-* Monitor-Exploitation is still under development.
-* All scripts require PowerShell 7+.
-* NVD API key is recommended for bulk enrichment.
-* JSON outputs are designed for SIEM/SOAR ingestion. 
+---
+
+# Notes
+- CTI‑CVE‑EnrichmentEngine is the authoritative source for enrichment.  
+- Generate‑HuntGuidance is a renderer only.  
+- Detection Engineering maintains hunt_content.json.  
+- Schema v3.0 is required for compatibility.  
+- Monitor‑Exploitation will complete the pipeline once released.
+
+
+
 
