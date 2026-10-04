@@ -1,6 +1,6 @@
 # Workflow & Architecture  
 Version: 3.0  
-Maintainer: Sr. Vulnerability Threat Intelligence Analyst
+Maintainer: Incognito-User
 
 ## Overview
 The CTI‑Tooling pipeline is designed as a modular, three‑stage architecture that transforms raw CVE identifiers into enriched intelligence, persona‑specific hunt guidance, and (eventually) exploitation monitoring.
