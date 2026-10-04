@@ -1,5 +1,4 @@
-# CTI‑CVE‑EnrichmentEngine.ps1  
-Version: 4.0  
+# CTI‑CVE‑EnrichmentEngine.ps1
 Maintainer: Incognito-User
 
 ## Overview
