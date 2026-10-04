@@ -1,5 +1,5 @@
 # Generate‑HuntGuidance.ps1  
-Maintainer: Incognito-User
+Maintainer: CTI Analyst
 
 ## Overview
 Generate‑HuntGuidance.ps1 is the second stage of the CTI‑Tooling pipeline.  
