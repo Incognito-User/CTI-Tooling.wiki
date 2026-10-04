@@ -1,6 +1,5 @@
 # Generate‑HuntGuidance.ps1  
-Version: 5.2  
-Maintainer: Sr. Vulnerability Threat Intelligence Analyst
+Maintainer: Incognito-User
 
 ## Overview
 Generate‑HuntGuidance.ps1 is the second stage of the CTI‑Tooling pipeline.  
