@@ -1,6 +1,6 @@
 # CTI‑CVE‑EnrichmentEngine.ps1  
 Version: 4.0  
-Maintainer: Sr. Vulnerability Threat Intelligence Analyst
+Maintainer: Incognito-User
 
 ## Overview
 CTI‑CVE‑EnrichmentEngine.ps1 is the primary CVE enrichment pipeline in the CTI‑Tooling framework.  
